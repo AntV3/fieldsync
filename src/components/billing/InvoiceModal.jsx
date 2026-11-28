@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { X, Receipt, Plus, Trash2, FileText, Loader2 } from 'lucide-react'
 import { db } from '../../lib/supabase'
 import { formatCurrency, dollarsToCents } from '../../lib/corCalculations'
+import { parseLocalDate } from '../../lib/utils'
 
 export default function InvoiceModal({
   project,
@@ -66,7 +67,7 @@ export default function InvoiceModal({
         item_type: 'tm_ticket',
         reference_id: ticket.id,
         reference_number: ticket.ce_pco_number || null,
-        description: `Time & Material - ${new Date(ticket.work_date).toLocaleDateString()}`,
+        description: `Time & Material - ${parseLocalDate(ticket.work_date)?.toLocaleDateString() ?? ticket.work_date}`,
         amount: (parseFloat(ticket.change_order_value) || 0) * 100 // Convert to cents
       })
     })
