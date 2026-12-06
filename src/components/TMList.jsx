@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { FileText, ChevronDown, ChevronRight, ChevronLeft, Calendar, X, FileSpreadsheet, BarChart3, List, Search, Plus, ArrowRight, CheckCircle2 } from 'lucide-react'
 import { db } from '../lib/supabase'
 import { useBranding } from '../lib/BrandingContext'
+import { parseLocalDate } from '../lib/utils'
 import {
   TM_AWAITING_APPROVAL_STATUSES,
   matchesStatusFilter,
@@ -1817,7 +1818,7 @@ export default function TMList({
           companyId={company?.id}
           projectId={project?.id}
           project={project}
-          documentTitle={`Time & Material Ticket - ${new Date(signatureLinkTicket.work_date).toLocaleDateString()}${signatureLinkTicket.ce_pco_number ? ` (${signatureLinkTicket.ce_pco_number})` : ''}`}
+          documentTitle={`Time & Material Ticket - ${parseLocalDate(signatureLinkTicket.work_date)?.toLocaleDateString() ?? signatureLinkTicket.work_date ?? ''}${signatureLinkTicket.ce_pco_number ? ` (${signatureLinkTicket.ce_pco_number})` : ''}`}
           onClose={() => {
             setShowSignatureLink(false)
             setSignatureLinkTicket(null)
@@ -1839,7 +1840,7 @@ export default function TMList({
 
             <div className="modal-body">
               <p className="modal-subtitle">
-                Ticket: <strong>{new Date(pendingCorAssignTicket.work_date).toLocaleDateString()}</strong>
+                Ticket: <strong>{parseLocalDate(pendingCorAssignTicket.work_date)?.toLocaleDateString() ?? pendingCorAssignTicket.work_date ?? ''}</strong>
                 {pendingCorAssignTicket.ce_pco_number && ` (${pendingCorAssignTicket.ce_pco_number})`}
               </p>
 
