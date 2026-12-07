@@ -4,6 +4,7 @@ import { db } from '../../lib/supabase'
 import { usePermissions } from '../../lib/PermissionsContext'
 import { guardMessage } from '../../lib/permissions'
 import { formatCurrency, validateCOR } from '../../lib/corCalculations'
+import { parseLocalDate } from '../../lib/utils'
 import {
   resolvePrimaryColor,
   loadBrandLogo,
@@ -206,8 +207,8 @@ export default function CORList({
         cor.submitted_at ? new Date(cor.submitted_at).toLocaleDateString() : '',
         cor.approved_at ? new Date(cor.approved_at).toLocaleDateString() : '',
         cor.approved_by_name || '',
-        cor.period_start ? new Date(cor.period_start).toLocaleDateString() : '',
-        cor.period_end ? new Date(cor.period_end).toLocaleDateString() : '',
+        cor.period_start ? (parseLocalDate(cor.period_start)?.toLocaleDateString() ?? cor.period_start) : '',
+        cor.period_end ? (parseLocalDate(cor.period_end)?.toLocaleDateString() ?? cor.period_end) : '',
         cor.area?.name || ''
       ])
 
