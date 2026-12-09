@@ -10,6 +10,7 @@ import {
   Calendar, User
 } from 'lucide-react'
 import { EmptyState, ListItemSkeleton, StatusBadge } from './ui'
+import { getLocalDateString } from '../lib/utils'
 
 const STATUS_CONFIG = {
   draft: { label: 'Draft' },
@@ -130,7 +131,9 @@ export default function RFIList({ project, company, onShowToast }) {
     return true
   })
 
-  const today = new Date().toISOString().split('T')[0]
+  // Local-day boundary so an RFI due today does not flip to "Overdue"
+  // mid-afternoon in US timezones (UTC day rolls over 4–8h before local midnight).
+  const today = getLocalDateString()
 
   return (
     <div className="rfi-list">
