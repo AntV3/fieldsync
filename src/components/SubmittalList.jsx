@@ -9,6 +9,7 @@ import {
   Calendar, RotateCcw
 } from 'lucide-react'
 import { EmptyState, ListItemSkeleton, StatusBadge } from './ui'
+import { getLocalDateString } from '../lib/utils'
 
 const STATUS_CONFIG = {
   draft: { label: 'Draft' },
@@ -142,7 +143,10 @@ export default function SubmittalList({ project, company, costCodes = [], onShow
     return true
   })
 
-  const today = new Date().toISOString().split('T')[0]
+  // Local-day boundary so a submittal whose required_date is today does not
+  // flip to "Overdue" mid-afternoon in US timezones (the UTC day rolls over
+  // 4–8 hours before local midnight).
+  const today = getLocalDateString()
 
   return (
     <div className="submittal-list">
