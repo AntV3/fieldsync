@@ -4,6 +4,21 @@
  */
 
 import { groupLaborByClassAndType as groupLaborItems } from './corCalculations'
+import { getLocalDateString } from './utils'
+
+// CORs' created_at / approved_at are TIMESTAMPTZ (a UTC instant). Rendering
+// them with .split('T')[0] prints the UTC calendar day, which rolls over
+// 4–8h before local midnight in every US timezone — so a COR approved at
+// 6:30pm PST shows one day ahead in the CSV while the UI (and the Excel
+// export from CORList) both use .toLocaleDateString() and show the real
+// local day. Format TIMESTAMPTZ values through the device's local day so
+// the two exports agree.
+function tzDateToLocalYmd(ts) {
+  if (!ts) return ''
+  const d = new Date(ts)
+  if (Number.isNaN(d.getTime())) return ''
+  return getLocalDateString(d)
+}
 
 // Helper to trigger file download
 function downloadFile(content, filename, mimeType = 'text/csv') {
@@ -64,13 +79,13 @@ export function exportProjectFinancials(project, financialData) {
 
   // Earned revenue
   if (financialData?.earnedRevenue) {
-    rows.push({ category: 'Revenue', description: 'Earned Revenue (Progress)', amount: financialData.earnedRevenue, date: new Date().toISOString().split('T')[0], type: 'Earned' })
+    rows.push({ category: 'Revenue', description: 'Earned Revenue (Progress)', amount: financialData.earnedRevenue, date: getLocalDateString(), type: 'Earned' })
   }
 
   // Approved CORs
   if (financialData?.approvedCORs) {
     financialData.approvedCORs.forEach(cor => {
-      rows.push({ category: 'Revenue', description: `COR: ${cor.cor_number} - ${cor.title}`, amount: (cor.cor_total || 0) / 100, date: cor.approved_at?.split('T')[0] || '', type: 'Change Order' })
+      rows.push({ category: 'Revenue', description: `COR: ${cor.cor_number} - ${cor.title}`, amount: (cor.cor_total || 0) / 100, date: tzDateToLocalYmd(cor.approved_at), type: 'Change Order' })
     })
   }
 
@@ -224,8 +239,8 @@ export function exportCORLogCSV(changeOrders, project) {
     status: cor.status || '',
     // cor_total is stored in cents
     amount: ((cor.cor_total || 0) / 100).toFixed(2),
-    createdDate: cor.created_at ? String(cor.created_at).split('T')[0] : '',
-    approvedDate: cor.approved_at ? String(cor.approved_at).split('T')[0] : ''
+    createdDate: tzDateToLocalYmd(cor.created_at),
+    approvedDate: tzDateToLocalYmd(cor.approved_at)
   }))
 
   const csv = toCSV(headers, rows)
