@@ -73,9 +73,10 @@ export default function ClientAccessPanel({ project, onNotify }) {
     }
     setBusy(true)
     try {
-      const expiresAt = expiryDays
-        ? new Date(Date.now() + Number(expiryDays) * 24 * 60 * 60 * 1000).toISOString()
-        : null
+      // Every client portal link expires (b5ca382 data-protection policy);
+      // the UI only offers 30/90/365 and defaults to 90, so expiresAt is
+      // always a future ISO date.
+      const expiresAt = new Date(Date.now() + Number(expiryDays) * 24 * 60 * 60 * 1000).toISOString()
       const created = await db.grantClientPortalAccess(project.id, { name: name.trim(), email: email.trim(), expiresAt })
       setName('')
       setEmail('')

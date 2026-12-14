@@ -44,18 +44,15 @@ function ShareModal({ project, user, onClose, onShareCreated }) {
     }))
   }
 
+  // Every share link expires (b5ca382 data-protection policy); the UI only
+  // offers 30/90/custom and defaults to 90, so this always returns a date.
   const calculateExpiresAt = () => {
-    if (expirationType === 'never') return null
-
-    const now = new Date()
-    if (expirationType === '30days') {
-      now.setDate(now.getDate() + 30)
-    } else if (expirationType === '90days') {
-      now.setDate(now.getDate() + 90)
-    } else if (expirationType === 'custom' && customExpiration) {
+    if (expirationType === 'custom' && customExpiration) {
       return new Date(customExpiration).toISOString()
     }
-
+    const now = new Date()
+    const days = expirationType === '30days' ? 30 : 90
+    now.setDate(now.getDate() + days)
     return now.toISOString()
   }
 
