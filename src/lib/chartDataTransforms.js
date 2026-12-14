@@ -6,6 +6,20 @@
 // ============================================
 
 import { chartColors, costCategories } from '../components/charts/chartConfig'
+import { getLocalDateString } from './utils'
+
+// TIMESTAMPTZ values ('YYYY-MM-DDTHH:MM:SS+00:00') split at 'T' return the UTC
+// calendar day — in US timezones that rolls over 4–8 h before local midnight,
+// so evening-local timestamps land on tomorrow's chart bucket. Convert through
+// a real Date to recover the user's local day; date-only strings pass through.
+function tzTimestampToLocalYmd(ts) {
+  if (!ts) return null
+  const s = String(ts)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s
+  const d = new Date(s)
+  if (isNaN(d.getTime())) return null
+  return getLocalDateString(d)
+}
 
 /**
  * Build cumulative time-series for the Financial Trend Chart
@@ -40,13 +54,17 @@ export function buildFinancialTimeSeries(projectData, project, tmTickets = [], c
   tmTickets.forEach(t => {
     if (t.work_date) dateSet.add(t.work_date)
     if (t.ticket_date) dateSet.add(t.ticket_date)
-    if (t.created_at) dateSet.add(t.created_at.split('T')[0])
+    if (t.created_at) {
+      const d = tzTimestampToLocalYmd(t.created_at)
+      if (d) dateSet.add(d)
+    }
   })
 
   // Add area completion dates (for revenue tracking)
   areas.forEach(area => {
     if (area.status === 'done' && area.updated_at) {
-      dateSet.add(area.updated_at.split('T')[0])
+      const d = tzTimestampToLocalYmd(area.updated_at)
+      if (d) dateSet.add(d)
     }
   })
 
@@ -64,7 +82,8 @@ export function buildFinancialTimeSeries(projectData, project, tmTickets = [], c
 
   areas.forEach(area => {
     if (area.status === 'done' && area.updated_at) {
-      const completionDate = area.updated_at.split('T')[0]
+      const completionDate = tzTimestampToLocalYmd(area.updated_at)
+      if (!completionDate) return
       const areaWeight = parseFloat(area.weight) || 0
       // Calculate area's contribution to revenue
       // If scheduled_value exists (SOV), use that; otherwise calculate from weight
@@ -85,7 +104,7 @@ export function buildFinancialTimeSeries(projectData, project, tmTickets = [], c
   // Use the actual property names from the database: t_and_m_workers, t_and_m_items
   const tmByDate = {}
   tmTickets.forEach(ticket => {
-    const date = ticket.work_date || ticket.ticket_date || ticket.created_at?.split('T')[0]
+    const date = ticket.work_date || ticket.ticket_date || tzTimestampToLocalYmd(ticket.created_at)
     if (!date) return
 
     // Calculate ticket value (labor + materials + equipment)
