@@ -16,6 +16,7 @@ import {
   drawContinuationAccent,
   applyDocumentFooters,
 } from './pdfBranding'
+import { getLocalDateString } from './utils'
 
 const LOAD_TYPE_LABELS = {
   concrete: 'Concrete',
@@ -49,7 +50,9 @@ const formatShortDate = (iso) => {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-const todayIso = () => new Date().toISOString().split('T')[0]
+// Local day: an evening export west of UTC otherwise stamps tomorrow in the
+// Disposal Log filename, and the office archive goes out of order.
+const todayIso = () => getLocalDateString()
 
 const safeFileName = (s) => (s || 'project').replace(/[^\w-]+/g, '_').slice(0, 40)
 
