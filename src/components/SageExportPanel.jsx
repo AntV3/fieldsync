@@ -14,6 +14,7 @@ import {
 } from '../lib/sageExport'
 import { exportToQuickBooksIIF } from '../lib/financialExport'
 import { exportAIABillingPDF, exportAIABillingCSV } from '../lib/aiaBillingExport'
+import { getLocalDateString } from '../lib/utils'
 import {
   Download, FileSpreadsheet, Building2, Receipt,
   FileText, BarChart3, Hash, ChevronDown, ChevronRight,
@@ -278,7 +279,7 @@ export default function SageExportPanel({
   const [showPreview, setShowPreview] = useState(false)
   const [aiaOptions, setAiaOptions] = useState({
     applicationNumber: 1,
-    periodTo: new Date().toISOString().split('T')[0],
+    periodTo: getLocalDateString(),
     architect: '',
     owner: '',
     contractDate: ''
