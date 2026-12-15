@@ -8,6 +8,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase as maybeSupabase, isSupabaseConfigured } from '../supabaseClient'
 import { observe } from '../observability'
+import { tzTimestampToLocalYmd } from '../utils'
 import type {
   ChangeOrderLineItemRow,
   ChangeOrderRequestRow,
@@ -310,7 +311,10 @@ export async function exportChangeOrderSummary(projectId: string): Promise<SageE
         'Status': co.status || '',
         'Original Amount': originalAmount.toFixed(2),
         'Revised Amount': revisedAmount.toFixed(2),
-        'Approved Date': co.approved_at ? formatSageDate(co.approved_at.split('T')[0]) : '',
+        // approved_at is TIMESTAMPTZ; .split('T')[0] returns the UTC day, which
+        // flips to tomorrow for evening-local approvals and drifts the Sage
+        // import's accounting period by one day for every US-timezone user.
+        'Approved Date': co.approved_at ? formatSageDate(tzTimestampToLocalYmd(co.approved_at) || '') : '',
         'Cost Code': '',
         'Labor': labor.toFixed(2),
         'Material': materials.toFixed(2),

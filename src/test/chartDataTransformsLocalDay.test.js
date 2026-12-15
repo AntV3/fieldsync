@@ -89,3 +89,64 @@ describe('buildFinancialTimeSeries — local day for TIMESTAMPTZ fields', () => 
     expect(dates).not.toContain('2026-12-09')
   })
 })
+
+describe('buildFinancialTimeSeries — tmValue excludes non-billable T&M tickets', () => {
+  it('drops rejected tickets from the T&M billing line (client disputed, never billed)', () => {
+    const tickets = [
+      {
+        id: 'ok',
+        work_date: '2026-12-08',
+        status: 'approved',
+        t_and_m_workers: [{ hours: 2, rate: 100 }]
+      },
+      {
+        id: 'rej',
+        work_date: '2026-12-08',
+        status: 'rejected',
+        t_and_m_workers: [{ hours: 10, rate: 100 }]
+      }
+    ]
+    const series = buildFinancialTimeSeries({}, { contract_value: 0 }, tickets, null, [], 0)
+    expect(series).toHaveLength(1)
+    expect(series[0].dailyTM).toBe(200) // only the approved 2h × $100, not 12h × $100
+    expect(series[0].tmValue).toBe(200)
+  })
+
+  it('drops tickets rolled into a COR so they are not double-billed against corValue', () => {
+    // A $1,000 T&M ticket linked to an approved COR. The COR's
+    // total_approved_value already contains that $1,000 — the chart's
+    // separate tmValue line must not add it a second time.
+    const tickets = [
+      {
+        id: 'linked',
+        work_date: '2026-12-08',
+        status: 'approved',
+        assigned_cor_id: 'cor-1',
+        t_and_m_workers: [{ hours: 10, rate: 100 }]
+      }
+    ]
+    const corStats = { total_approved_value: 1000 }
+    const series = buildFinancialTimeSeries({}, { contract_value: 0 }, tickets, corStats, [], 0)
+    expect(series).toHaveLength(1)
+    expect(series[0].tmValue).toBe(0)
+    expect(series[0].corValue).toBe(1000)
+  })
+
+  it('still seeds the x-axis from a rejected or COR-linked ticket so neighboring buckets render', () => {
+    // Guard against a regression where filtering ticket from tmByDate also
+    // drops its date from the chart's x-axis coverage.
+    const projectData = { laborByDate: [{ date: '2026-12-08', cost: 500 }] }
+    const tickets = [
+      {
+        id: 'rej',
+        work_date: '2026-12-08',
+        status: 'rejected',
+        t_and_m_workers: [{ hours: 10, rate: 100 }]
+      }
+    ]
+    const series = buildFinancialTimeSeries(projectData, { contract_value: 0 }, tickets, null, [], 0)
+    expect(series.map(d => d.date)).toEqual(['2026-12-08'])
+    expect(series[0].dailyLabor).toBe(500)
+    expect(series[0].dailyTM).toBe(0)
+  })
+})

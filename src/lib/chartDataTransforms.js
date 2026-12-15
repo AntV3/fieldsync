@@ -6,20 +6,7 @@
 // ============================================
 
 import { chartColors, costCategories } from '../components/charts/chartConfig'
-import { getLocalDateString } from './utils'
-
-// TIMESTAMPTZ values ('YYYY-MM-DDTHH:MM:SS+00:00') split at 'T' return the UTC
-// calendar day — in US timezones that rolls over 4–8 h before local midnight,
-// so evening-local timestamps land on tomorrow's chart bucket. Convert through
-// a real Date to recover the user's local day; date-only strings pass through.
-function tzTimestampToLocalYmd(ts) {
-  if (!ts) return null
-  const s = String(ts)
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s
-  const d = new Date(s)
-  if (isNaN(d.getTime())) return null
-  return getLocalDateString(d)
-}
+import { tzTimestampToLocalYmd } from './utils'
 
 /**
  * Build cumulative time-series for the Financial Trend Chart
@@ -106,6 +93,13 @@ export function buildFinancialTimeSeries(projectData, project, tmTickets = [], c
   tmTickets.forEach(ticket => {
     const date = ticket.work_date || ticket.ticket_date || tzTimestampToLocalYmd(ticket.created_at)
     if (!date) return
+
+    // Keep rejected tickets off the T&M billing line — the client disputed
+    // them, they won't be invoiced. And drop tickets rolled into a COR: their
+    // value is already counted in corValue (corStats.total_approved_value), so
+    // tallying them here paints double billing on the chart.
+    if (ticket.status === 'rejected') return
+    if (ticket.assigned_cor_id) return
 
     // Calculate ticket value (labor + materials + equipment)
     let ticketValue = 0

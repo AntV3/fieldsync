@@ -24,6 +24,22 @@ export function getLocalDateString(date = new Date()) {
   return `${year}-${month}-${day}`
 }
 
+/**
+ * Convert a TIMESTAMPTZ value (or a bare YYYY-MM-DD string) to the viewer's
+ * local calendar day as YYYY-MM-DD. A timestamp like
+ * '2026-12-15T04:30:00+00:00' is Dec 14 8:30pm PST, which should bucket on
+ * Dec 14 — `.split('T')[0]` would wrongly return Dec 15.
+ * Returns null for falsy or unparseable input. Date-only strings pass through.
+ */
+export function tzTimestampToLocalYmd(ts) {
+  if (!ts) return null
+  const s = String(ts)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s
+  const d = new Date(s)
+  if (isNaN(d.getTime())) return null
+  return getLocalDateString(d)
+}
+
 export function formatCurrency(amount) {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',

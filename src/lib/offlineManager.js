@@ -391,8 +391,12 @@ export const cacheCrewCheckin = async (checkin) => {
 // Get cached crew checkin
 export const getCachedCrewCheckin = async (projectId) => {
   const checkins = await getByIndex(STORES.CREW_CHECKINS, 'project_id', projectId)
-  // Return the most recent one for today
-  const today = new Date().toISOString().split('T')[0]
+  // Return the most recent one for today. check_in_date is stamped with the
+  // device's LOCAL calendar day (see fieldOps.saveCrewCheckin), so comparing
+  // against a UTC date string drops today's row late in the day for
+  // negative-UTC-offset users.
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   return checkins.find(c => c.check_in_date === today) || null
 }
 
