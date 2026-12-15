@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { isAwaitingApproval } from '../lib/tmStatus'
 import { db, equipmentOps } from '../lib/supabase'
 import { safeAsync } from '../lib/errorHandler'
-import { calculateValueProgress, calculateScheduleInsights, shouldAutoArchive, parseLocalDate } from '../lib/utils'
+import { calculateValueProgress, calculateScheduleInsights, shouldAutoArchive, parseLocalDate, tzTimestampToLocalYmd } from '../lib/utils'
 
 /**
  * useDashboardData - Data layer for the office Dashboard.
@@ -369,7 +369,10 @@ export default function useDashboardData({ company, onShowToast, navigateToProje
       let materialsEquipmentCost = 0
       const materialsEquipmentByDate = {}
       tickets.forEach(ticket => {
-        const ticketDate = ticket.work_date || ticket.ticket_date || ticket.created_at?.split('T')[0]
+        // created_at is TIMESTAMPTZ — `.split('T')[0]` returns the UTC day
+        // and buckets evening-local ticket creation on tomorrow, matching the
+        // Financial Trend fix in commit 097d377.
+        const ticketDate = ticket.work_date || ticket.ticket_date || tzTimestampToLocalYmd(ticket.created_at)
         const items = ticket.t_and_m_items || ticket.items || []
         let ticketMaterialsCost = 0
         items.forEach(item => {

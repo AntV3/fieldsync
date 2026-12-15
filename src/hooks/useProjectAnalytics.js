@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { generateProjectForecast } from '../lib/forecastCalculations'
 import { generateCashFlowProjection } from '../lib/cashFlowCalculations'
 import { analyzeResourceCapacity } from '../lib/resourceCalculations'
+import { tzTimestampToLocalYmd } from '../lib/utils'
 
 /**
  * useProjectAnalytics
@@ -152,7 +153,9 @@ function buildProgressHistory(projectData, currentProgress) {
 
     if (sorted.length > 0) {
       return sorted.map((r, i) => ({
-        date: (r.created_at || r.date).split('T')[0],
+        // created_at is TIMESTAMPTZ; .split('T')[0] returns the UTC day and
+        // shifts a late-local report to tomorrow on the progress curve.
+        date: tzTimestampToLocalYmd(r.created_at || r.date) || '',
         progress: (currentProgress / sorted.length) * (i + 1),
       }))
     }
