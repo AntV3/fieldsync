@@ -814,7 +814,7 @@ export default function TMList({
       }
     
       // Download
-      const fileName = `${project.name}_Time_Material_${new Date().toISOString().split('T')[0]}.xlsx`
+      const fileName = `${project.name}_Time_Material_${getLocalDateString()}.xlsx`
       XLSX.writeFile(wb, fileName)
       onShowToast('Export downloaded!', 'success')
     } catch (error) {
@@ -1312,7 +1312,7 @@ export default function TMList({
     })
 
     // Download
-    const fileName = `${project.name}_Time_Material_Report_${new Date().toISOString().split('T')[0]}.pdf`
+    const fileName = `${project.name}_Time_Material_Report_${getLocalDateString()}.pdf`
     doc.save(fileName)
     onShowToast('PDF exported!', 'success')
   }

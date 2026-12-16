@@ -16,6 +16,7 @@
  */
 
 import { toCSV } from './financialExport'
+import { getLocalDateString } from './utils'
 
 // Sage 300 CRE cost type codes: 1=Material, 2=Labor, 3=Equipment, 4=Subcontract, 5=Other
 const SAGE_COST_TYPES = {
@@ -150,7 +151,7 @@ export function exportSageJobCostCSV(project, tickets, costCodes = [], laborRate
   }
 
   const csv = toCSV(headers, rows)
-  const filename = `Sage_JobCost_${jobNumber}_${new Date().toISOString().split('T')[0]}.csv`
+  const filename = `Sage_JobCost_${jobNumber}_${getLocalDateString()}.csv`
   downloadFile(csv, filename)
 
   return { rows, filename }
@@ -206,7 +207,7 @@ export function exportSageChangeOrdersCSV(project, changeOrders = []) {
   })
 
   const csv = toCSV(headers, rows)
-  const filename = `Sage_ChangeOrders_${jobNumber}_${new Date().toISOString().split('T')[0]}.csv`
+  const filename = `Sage_ChangeOrders_${jobNumber}_${getLocalDateString()}.csv`
   downloadFile(csv, filename)
 
   return { rows, filename }
@@ -240,7 +241,7 @@ export function exportSageCostCodesCSV(costCodes, companyName = '') {
 
   const csv = toCSV(headers, rows)
   const safeName = (companyName || 'company').replace(/[^a-zA-Z0-9]/g, '_')
-  const filename = `Sage_CostCodes_${safeName}_${new Date().toISOString().split('T')[0]}.csv`
+  const filename = `Sage_CostCodes_${safeName}_${getLocalDateString()}.csv`
   downloadFile(csv, filename)
 
   return { rows, filename }
@@ -299,7 +300,7 @@ export function exportSageProjectSetupCSV(project, areas, financialData = {}) {
 
   const csv = toCSV(headers, rows)
   const safeName = (project.name || 'project').replace(/[^a-zA-Z0-9]/g, '_')
-  const filename = `Sage_ProjectSetup_${safeName}_${new Date().toISOString().split('T')[0]}.csv`
+  const filename = `Sage_ProjectSetup_${safeName}_${getLocalDateString()}.csv`
   downloadFile(csv, filename)
 
   return { rows, filename }
@@ -359,7 +360,7 @@ export function exportSageWIPScheduleCSV(projects, projectDataMap = {}) {
   })
 
   const csv = toCSV(headers, rows)
-  const filename = `Sage_WIP_Schedule_${new Date().toISOString().split('T')[0]}.csv`
+  const filename = `Sage_WIP_Schedule_${getLocalDateString()}.csv`
   downloadFile(csv, filename)
 
   return { rows, filename }

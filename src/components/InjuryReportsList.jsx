@@ -337,7 +337,7 @@ export default function InjuryReportsList({ project, companyId, company, user, o
       primary: primaryColor,
     })
 
-    const fileName = `Injury_Reports_${new Date().toISOString().split('T')[0]}.pdf`
+    const fileName = `Injury_Reports_${getLocalDateString()}.pdf`
     doc.save(fileName)
     setToast({ type: 'success', message: 'PDF exported!' })
   }

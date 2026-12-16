@@ -11,7 +11,7 @@ import {
   applyDocumentFooters,
 } from '../lib/pdfBranding'
 import { ErrorState, EmptyState, CollapsibleSection } from './ui'
-import { parseLocalDate } from '../lib/utils'
+import { parseLocalDate, getLocalDateString } from '../lib/utils'
 // Dynamic import for jsPDF (loaded on-demand to reduce initial bundle)
 const loadJsPDF = () => import('jspdf')
 
@@ -438,7 +438,7 @@ export default function DailyReportsList({ project, company, onShowToast }) {
       primary: primaryColor,
     })
 
-    const fileName = `${project.name}_Daily_Reports_${new Date().toISOString().split('T')[0]}.pdf`
+    const fileName = `${project.name}_Daily_Reports_${getLocalDateString()}.pdf`
     doc.save(fileName)
     onShowToast?.('PDF exported!', 'success')
   }

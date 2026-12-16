@@ -31,8 +31,15 @@ const nextKey = () => `row-${++rowSeq}`
 
 const isValidDate = (value) => {
   if (!DATE_RE.test(value || '')) return false
-  const d = new Date(`${value}T00:00:00`)
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value
+  // Compare local-date parts rather than round-tripping through toISOString:
+  // in any positive-UTC offset (Asia/Tokyo, Australia/…) the ISO string is
+  // yesterday's date, so every valid YYYY-MM-DD was rejected as invalid.
+  const [y, m, d] = value.split('-').map(Number)
+  const dt = new Date(y, m - 1, d)
+  return !Number.isNaN(dt.getTime()) &&
+    dt.getFullYear() === y &&
+    dt.getMonth() === m - 1 &&
+    dt.getDate() === d
 }
 
 const workerFromRow = (w) => ({

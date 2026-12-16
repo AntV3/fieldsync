@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { FileSpreadsheet, FileText, Loader2, RefreshCw, Clock, CheckCircle, XCircle, Search, X } from 'lucide-react'
 import { db } from '../../lib/supabase'
 import { formatCurrency } from '../../lib/corCalculations'
+import { getLocalDateString } from '../../lib/utils'
 import { useFilteredPagination } from '../../hooks/useFilteredPagination'
 import Pagination from '../ui/Pagination'
 import CORLogRow from './CORLogRow'
@@ -272,7 +273,7 @@ export default function CORLog({ project, company, onShowToast, onViewCOR }) {
       })
 
       // Save
-      const fileName = `COR_Log_${project.job_number || project.name.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`
+      const fileName = `COR_Log_${project.job_number || project.name.replace(/\s+/g, '_')}_${getLocalDateString()}.pdf`
       doc.save(fileName)
 
       onShowToast?.('PDF exported successfully', 'success')
@@ -346,7 +347,7 @@ export default function CORLog({ project, company, onShowToast, onViewCOR }) {
       ]
 
       // Save
-      const fileName = `COR_Log_${project.job_number || project.name}_${new Date().toISOString().split('T')[0]}.xlsx`
+      const fileName = `COR_Log_${project.job_number || project.name}_${getLocalDateString()}.xlsx`
       XLSX.writeFile(wb, fileName)
 
       onShowToast?.('Excel exported successfully', 'success')
