@@ -4,6 +4,7 @@ import { db } from '../../lib/supabase'
 import { usePermissions } from '../../lib/PermissionsContext'
 import { guardMessage } from '../../lib/permissions'
 import { formatCurrency, validateCOR } from '../../lib/corCalculations'
+import { getLocalDateString } from '../../lib/utils'
 import {
   resolvePrimaryColor,
   loadBrandLogo,
@@ -255,7 +256,7 @@ export default function CORList({
       })
 
       // Save file
-      const fileName = `COR_Report_${project.job_number || project.name}_${new Date().toISOString().split('T')[0]}.xlsx`
+      const fileName = `COR_Report_${project.job_number || project.name}_${getLocalDateString()}.xlsx`
       XLSX.writeFile(wb, fileName)
 
       onShowToast?.('Excel report exported successfully', 'success')
@@ -435,7 +436,7 @@ export default function CORList({
       })
 
       // Save
-      const fileName = `COR_Report_${project.job_number || project.name}_${new Date().toISOString().split('T')[0]}.pdf`
+      const fileName = `COR_Report_${project.job_number || project.name}_${getLocalDateString()}.pdf`
       doc.save(fileName)
 
       onShowToast?.('PDF report exported successfully', 'success')

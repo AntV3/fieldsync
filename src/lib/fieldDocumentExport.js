@@ -11,6 +11,7 @@
 import { db } from './supabase'
 import { loadImagesAsBase64 } from './imageUtils'
 import { showSsnOnPdfs, ssnForPdf } from './crewPrivacy'
+import { getLocalDateString } from './utils'
 import {
   resolvePrimaryColor,
   loadBrandLogo,
@@ -414,7 +415,7 @@ export async function exportDailyReportsPDF(reports, project, context = {}) {
   // ── Footers ──
   addPageFooters(doc, `Daily Reports — ${project?.name || ''}`, primary, context)
 
-  const fileName = `${(project?.name || 'Project').replace(/\s+/g, '_')}_Daily_Reports_${new Date().toISOString().split('T')[0]}.pdf`
+  const fileName = `${(project?.name || 'Project').replace(/\s+/g, '_')}_Daily_Reports_${getLocalDateString()}.pdf`
   doc.save(fileName)
 }
 
@@ -565,7 +566,7 @@ export async function exportIncidentReportsPDF(reports, project, context = {}) {
   // ── Footers ──
   addPageFooters(doc, `Incident Reports — ${project?.name || ''}`, primary, context)
 
-  const fileName = `${(project?.name || 'Project').replace(/\s+/g, '_')}_Incident_Reports_${new Date().toISOString().split('T')[0]}.pdf`
+  const fileName = `${(project?.name || 'Project').replace(/\s+/g, '_')}_Incident_Reports_${getLocalDateString()}.pdf`
   doc.save(fileName)
 }
 
@@ -775,7 +776,7 @@ export async function exportCrewCheckinsPDF(checkins, project, context = {}) {
   // ── Footers ──
   addPageFooters(doc, `Crew Check-Ins — ${project?.name || ''}`, primary, context)
 
-  const fileName = `${(project?.name || 'Project').replace(/\s+/g, '_')}_Crew_Checkins_${new Date().toISOString().split('T')[0]}.pdf`
+  const fileName = `${(project?.name || 'Project').replace(/\s+/g, '_')}_Crew_Checkins_${getLocalDateString()}.pdf`
   doc.save(fileName)
 }
 
@@ -1279,6 +1280,6 @@ export async function exportAllFieldDocumentsPDF({ dailyReports = [], incidentRe
   // ── Footers on every page ──
   addPageFooters(doc, `Field Documents — ${project?.name || ''}`, primary, context)
 
-  const fileName = `${(project?.name || 'Project').replace(/\s+/g, '_')}_Field_Documents_${new Date().toISOString().split('T')[0]}.pdf`
+  const fileName = `${(project?.name || 'Project').replace(/\s+/g, '_')}_Field_Documents_${getLocalDateString()}.pdf`
   doc.save(fileName)
 }

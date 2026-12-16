@@ -113,7 +113,7 @@ export function exportProjectFinancials(project, financialData) {
   rows.push({ category: 'Summary', description: 'Margin %', amount: totalRevenue > 0 ? ((totalRevenue - totalCosts) / totalRevenue * 100).toFixed(1) + '%' : 'N/A', date: '', type: '' })
 
   const csv = toCSV(headers, rows)
-  const filename = `${project.name.replace(/[^a-zA-Z0-9]/g, '_')}_Financials_${new Date().toISOString().split('T')[0]}.csv`
+  const filename = `${project.name.replace(/[^a-zA-Z0-9]/g, '_')}_Financials_${getLocalDateString()}.csv`
   downloadFile(csv, filename)
 }
 
@@ -177,7 +177,7 @@ export function exportCORDetail(cor, _project) {
   }
 
   const csv = toCSV(headers, rows)
-  const filename = `COR_${cor.cor_number || cor.id}_${new Date().toISOString().split('T')[0]}.csv`
+  const filename = `COR_${cor.cor_number || cor.id}_${getLocalDateString()}.csv`
   downloadFile(csv, filename)
 }
 
@@ -216,7 +216,7 @@ export function exportTMTicketsCSV(tickets, project) {
   })
 
   const csv = toCSV(headers, rows)
-  const filename = `${project.name.replace(/[^a-zA-Z0-9]/g, '_')}_TM_Tickets_${new Date().toISOString().split('T')[0]}.csv`
+  const filename = `${project.name.replace(/[^a-zA-Z0-9]/g, '_')}_TM_Tickets_${getLocalDateString()}.csv`
   downloadFile(csv, filename)
 }
 
@@ -244,7 +244,7 @@ export function exportCORLogCSV(changeOrders, project) {
   }))
 
   const csv = toCSV(headers, rows)
-  const filename = `${project.name.replace(/[^a-zA-Z0-9]/g, '_')}_CORs_${new Date().toISOString().split('T')[0]}.csv`
+  const filename = `${project.name.replace(/[^a-zA-Z0-9]/g, '_')}_CORs_${getLocalDateString()}.csv`
   downloadFile(csv, filename)
 }
 
@@ -276,7 +276,7 @@ export function exportInvoicesCSV(invoices, project) {
   }))
 
   const csv = toCSV(headers, rows)
-  const filename = `${project.name.replace(/[^a-zA-Z0-9]/g, '_')}_Invoices_${new Date().toISOString().split('T')[0]}.csv`
+  const filename = `${project.name.replace(/[^a-zA-Z0-9]/g, '_')}_Invoices_${getLocalDateString()}.csv`
   downloadFile(csv, filename)
 }
 
@@ -317,7 +317,7 @@ export function exportToQuickBooksIIF(project, financialData) {
   }
 
   const content = lines.join('\n')
-  const filename = `${project.name.replace(/[^a-zA-Z0-9]/g, '_')}_QB_${new Date().toISOString().split('T')[0]}.iif`
+  const filename = `${project.name.replace(/[^a-zA-Z0-9]/g, '_')}_QB_${getLocalDateString()}.iif`
   downloadFile(content, filename, 'application/x-iif')
 }
 
