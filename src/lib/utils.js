@@ -24,6 +24,25 @@ export function getLocalDateString(date = new Date()) {
   return `${year}-${month}-${day}`
 }
 
+/**
+ * Convert a TIMESTAMPTZ value (e.g. '2026-12-09T02:00:00+00:00') to the user's
+ * local YYYY-MM-DD. Date-only strings pass through unchanged so DATE columns
+ * (work_date, ticket_date, cost_date) still land on their stored day. Returns
+ * null for empty or unparseable input.
+ *
+ * Splitting a TIMESTAMPTZ at 'T' returns the UTC calendar day, which rolls
+ * over 4-8h before local midnight in US timezones — an evening-local
+ * timestamp then buckets on tomorrow's local day.
+ */
+export function tzTimestampToLocalYmd(ts) {
+  if (!ts) return null
+  const s = String(ts)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s
+  const d = new Date(s)
+  if (isNaN(d.getTime())) return null
+  return getLocalDateString(d)
+}
+
 export function formatCurrency(amount) {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
