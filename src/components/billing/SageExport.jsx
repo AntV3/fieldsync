@@ -5,6 +5,7 @@
 import { useState, useCallback } from 'react'
 import { Building2, Download, FileSpreadsheet, Receipt, Hash, Calendar, Info } from 'lucide-react'
 import Modal from '../ui/Modal'
+import { getLocalDateString } from '../../lib/utils'
 import {
   exportJobCostTransactions,
   exportChangeOrderSummary,
@@ -73,7 +74,7 @@ export default function SageExport({ project, company, onShowToast }) {
     setExporting(true)
     try {
       const csv = toSageCSV(preview.rows)
-      const today = new Date().toISOString().split('T')[0]
+      const today = getLocalDateString()
       const jobNum = preview.summary?.jobNumber || 'export'
       const typeLabel = {
         jobcost: 'JobCost',
