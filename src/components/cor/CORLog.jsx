@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { FileSpreadsheet, FileText, Loader2, RefreshCw, Clock, CheckCircle, XCircle, Search, X } from 'lucide-react'
 import { db } from '../../lib/supabase'
 import { formatCurrency } from '../../lib/corCalculations'
+import { parseLocalDate } from '../../lib/utils'
 import { useFilteredPagination } from '../../hooks/useFilteredPagination'
 import Pagination from '../ui/Pagination'
 import CORLogRow from './CORLogRow'
@@ -184,7 +185,7 @@ export default function CORLog({ project, company, onShowToast, onViewCOR }) {
       const tableData = logEntries.map(entry => [
         entry.logNumber,
         entry.changeOrder.corNumber || '-',
-        entry.dateSentToClient ? new Date(entry.dateSentToClient).toLocaleDateString() : '-',
+        entry.dateSentToClient ? (parseLocalDate(entry.dateSentToClient)?.toLocaleDateString() ?? entry.dateSentToClient) : '-',
         entry.ceNumber || '-',
         entry.changeOrder.title || 'Untitled',
         formatCurrency(entry.changeOrder.corTotal || 0),

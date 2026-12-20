@@ -16,6 +16,7 @@
  */
 
 import { toCSV } from './financialExport'
+import { getLocalDateString } from './utils'
 
 // Sage 300 CRE cost type codes: 1=Material, 2=Labor, 3=Equipment, 4=Subcontract, 5=Other
 const SAGE_COST_TYPES = {
@@ -34,6 +35,15 @@ const DEFAULT_CATEGORIES = {
   subcontractor: '15-000',
   other: '01-000'
 }
+
+// Only these T&M statuses are committed job cost. Awaiting-approval / rejected
+// tickets must not land in Sage, and tickets rolled up under a COR are
+// exported through the Change Order feed instead (otherwise they double-count).
+const SAGE_JOB_COST_TM_STATUSES = new Set(['approved', 'billed'])
+
+// Only CORs the GC has committed to show up as Sage budget revisions.
+// Draft / pending_approval / rejected must stay out.
+const SAGE_CHANGE_ORDER_STATUSES = new Set(['approved', 'billed', 'closed'])
 
 function downloadFile(content, filename, mimeType = 'text/csv') {
   const blob = new Blob([content], { type: mimeType })
@@ -75,8 +85,15 @@ export function exportSageJobCostCSV(project, tickets, costCodes = [], laborRate
   const rows = []
   const jobNumber = project.job_number || project.name.substring(0, 15).replace(/[^a-zA-Z0-9]/g, '')
 
+  // Caller hands us every T&M ticket on the project; filter to the ones that
+  // are actually committed job cost. Rejected / in-flight statuses never belong
+  // in Sage, and a ticket tied to a COR is exported through the CO feed.
+  const eligibleTickets = (tickets || []).filter(t =>
+    SAGE_JOB_COST_TM_STATUSES.has(t?.status) && !t?.assigned_cor_id
+  )
+
   // Sort tickets by date for cleaner output
-  const sortedTickets = [...(tickets || [])].sort((a, b) =>
+  const sortedTickets = [...eligibleTickets].sort((a, b) =>
     (a.work_date || '').localeCompare(b.work_date || '')
   )
 
@@ -181,7 +198,14 @@ export function exportSageChangeOrdersCSV(project, changeOrders = []) {
 
   const jobNumber = project.job_number || project.name.substring(0, 15).replace(/[^a-zA-Z0-9]/g, '')
 
-  const rows = changeOrders.map(co => {
+  // Despite the function name, callers (SageExportPanel) hand us every COR on
+  // the project, including drafts and rejected ones. Those are not committed
+  // budget revisions and must not land in Sage's Change Order feed.
+  const eligibleCOs = (changeOrders || []).filter(co =>
+    SAGE_CHANGE_ORDER_STATUSES.has(co?.status)
+  )
+
+  const rows = eligibleCOs.map(co => {
     const labor = (co.change_order_labor || []).reduce((s, l) => s + (parseInt(l.total) || 0), 0) / 100
     const materials = (co.change_order_materials || []).reduce((s, m) => s + (parseInt(m.total) || 0), 0) / 100
     const equipment = (co.change_order_equipment || []).reduce((s, e) => s + (parseInt(e.total) || 0), 0) / 100
@@ -189,12 +213,16 @@ export function exportSageChangeOrdersCSV(project, changeOrders = []) {
     const subtotal = labor + materials + equipment + subs
     const total = (co.cor_total || 0) / 100
 
+    // approved_at is TIMESTAMPTZ, so `.split('T')[0]` grabs the UTC calendar
+    // day — a US-evening approval shows up in Sage as the next day.
+    const approvedLocalYmd = co.approved_at ? getLocalDateString(new Date(co.approved_at)) : ''
+
     return {
       job: jobNumber,
       coNumber: co.cor_number || '',
       description: co.title || '',
       status: co.status || '',
-      approvedDate: co.approved_at ? formatSageDate(co.approved_at.split('T')[0]) : '',
+      approvedDate: approvedLocalYmd ? formatSageDate(approvedLocalYmd) : '',
       laborAmount: labor.toFixed(2),
       materialAmount: materials.toFixed(2),
       equipmentAmount: equipment.toFixed(2),

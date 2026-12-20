@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { isAwaitingApproval } from '../../lib/tmStatus'
 import { rateForWorker } from '../../lib/laborRateResolver'
+import { parseLocalDate } from '../../lib/utils'
 import {
   PieChart, Pie, Cell, ResponsiveContainer,
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -213,10 +214,12 @@ export default function TMDashboard({ tickets = [], laborRates = {}, rateLookup 
       .filter(t => t.status === 'billed')
       .reduce((sum, t) => sum + calculateTicketValue(t), 0)
 
-    // Monthly data for trend chart
+    // Monthly data for trend chart. work_date is a date-only column, so parse
+    // it as local midnight — else PST tickets dated the 1st fall into the
+    // previous month's bucket.
     const monthlyData = {}
     tickets.forEach(ticket => {
-      const date = new Date(ticket.work_date)
+      const date = parseLocalDate(ticket.work_date) || new Date(ticket.work_date)
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
       const monthLabel = date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
 

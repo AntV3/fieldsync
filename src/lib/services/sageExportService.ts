@@ -8,6 +8,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase as maybeSupabase, isSupabaseConfigured } from '../supabaseClient'
 import { observe } from '../observability'
+import { getLocalDateString } from '../utils'
 import type {
   ChangeOrderLineItemRow,
   ChangeOrderRequestRow,
@@ -93,6 +94,13 @@ const DEFAULT_CATEGORIES: Record<string, string> = {
   other: '01-000'
 }
 
+// T&M statuses that are committed job cost. Awaiting-approval / rejected
+// tickets must not land in Sage; COR-linked tickets ride under the CO feed.
+const SAGE_JOB_COST_TM_STATUSES = ['approved', 'billed']
+
+// CORs the GC has committed and that count as Sage budget revisions.
+const SAGE_CHANGE_ORDER_STATUSES = ['approved', 'billed', 'closed']
+
 /**
  * Export T&M ticket costs grouped by cost code in Sage's Job Cost Transaction format.
  * Queries tickets for the given project, joins cost codes and worker/item data,
@@ -116,17 +124,22 @@ export async function exportJobCostTransactions(
     if (projErr) throw projErr
     const typedProject = project as Pick<ProjectRow, 'id' | 'name' | 'job_number'>
 
-    // Fetch T&M tickets with workers and items, joined to cost codes
+    // Fetch T&M tickets with workers and items, joined to cost codes.
+    // Only `approved` / `billed` tickets are committed job cost, and tickets
+    // linked to a COR are exported through the Change Order feed — otherwise
+    // the same hours/materials show up in both Sage CSVs.
     let query = supabase
       .from('t_and_m_tickets')
       .select(`
-        id, work_date, notes, status,
+        id, work_date, notes, status, assigned_cor_id,
         cost_code_id,
         cost_codes (id, code, description, category),
         t_and_m_workers (name, classification, hours, overtime_hours, rate),
         t_and_m_items (description, quantity, materials_equipment (name, cost_per_unit))
       `)
       .eq('project_id', projectId)
+      .in('status', SAGE_JOB_COST_TM_STATUSES)
+      .is('assigned_cor_id', null)
       .order('work_date', { ascending: true })
 
     if (options.startDate) {
@@ -270,6 +283,9 @@ export async function exportChangeOrderSummary(projectId: string): Promise<SageE
     // It has no `cost_code_id` column, and the line-item tables expose `total` only
     // (labor stores its label as `labor_class`, materials/equipment/subcontractors as
     // `description`), so select just the aggregated total we actually sum below.
+    // Sage change-order revisions should only carry the CORs the GC has
+    // committed to — draft / pending_approval / rejected must stay out, since
+    // they are not yet budget revisions.
     const { data: cors, error: corErr } = await supabase
       .from('change_orders')
       .select(`
@@ -280,6 +296,7 @@ export async function exportChangeOrderSummary(projectId: string): Promise<SageE
         change_order_subcontractors (total)
       `)
       .eq('project_id', projectId)
+      .in('status', SAGE_CHANGE_ORDER_STATUSES)
       .order('cor_number', { ascending: true })
 
     if (corErr) throw corErr
@@ -310,7 +327,9 @@ export async function exportChangeOrderSummary(projectId: string): Promise<SageE
         'Status': co.status || '',
         'Original Amount': originalAmount.toFixed(2),
         'Revised Amount': revisedAmount.toFixed(2),
-        'Approved Date': co.approved_at ? formatSageDate(co.approved_at.split('T')[0]) : '',
+        // approved_at is TIMESTAMPTZ: splitting on 'T' reads the UTC day, so a
+        // US-evening approval would ship to Sage dated the following day.
+        'Approved Date': co.approved_at ? formatSageDate(getLocalDateString(new Date(co.approved_at))) : '',
         'Cost Code': '',
         'Labor': labor.toFixed(2),
         'Material': materials.toFixed(2),
