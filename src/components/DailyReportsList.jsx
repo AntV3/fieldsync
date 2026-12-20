@@ -89,12 +89,15 @@ export default function DailyReportsList({ project, company, onShowToast }) {
   const filteredReports = useMemo(() => {
     let filtered = [...reports]
 
-    // Apply date filter if set
+    // Apply date filter if set. report_date is a bare YYYY-MM-DD date-only
+    // column; parsing it with `new Date(...)` would read it as UTC midnight and
+    // bump reports one day earlier for users west of UTC, so the row would be
+    // excluded from its own filter window.
     if (dateFilter.start) {
       const startDate = parseLocalDate(dateFilter.start)
       startDate.setHours(0, 0, 0, 0)
       filtered = filtered.filter(r => {
-        const reportDate = new Date(r.report_date || r.created_at)
+        const reportDate = parseLocalDate(r.report_date) || new Date(r.created_at)
         return reportDate >= startDate
       })
     }
@@ -102,7 +105,7 @@ export default function DailyReportsList({ project, company, onShowToast }) {
       const endDate = parseLocalDate(dateFilter.end)
       endDate.setHours(23, 59, 59, 999)
       filtered = filtered.filter(r => {
-        const reportDate = new Date(r.report_date || r.created_at)
+        const reportDate = parseLocalDate(r.report_date) || new Date(r.created_at)
         return reportDate <= endDate
       })
     }
@@ -113,7 +116,7 @@ export default function DailyReportsList({ project, company, onShowToast }) {
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
       sevenDaysAgo.setHours(0, 0, 0, 0)
       filtered = filtered.filter(r => {
-        const reportDate = new Date(r.report_date || r.created_at)
+        const reportDate = parseLocalDate(r.report_date) || new Date(r.created_at)
         return reportDate >= sevenDaysAgo
       })
     }
@@ -127,7 +130,7 @@ export default function DailyReportsList({ project, company, onShowToast }) {
 
     const groups = {}
     filteredReports.forEach(report => {
-      const date = new Date(report.report_date || report.created_at)
+      const date = parseLocalDate(report.report_date) || new Date(report.created_at)
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
       const monthLabel = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
