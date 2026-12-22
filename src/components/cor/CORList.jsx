@@ -240,8 +240,8 @@ export default function CORList({
           const sheetData = [
             ['COR #', 'Title', 'Amount', 'Date'],
             ...data.map(cor => [
-              cor.cor_number || '',
-              cor.title || 'Untitled',
+              xs(cor.cor_number || ''),
+              xs(cor.title || 'Untitled'),
               (cor.cor_total || 0) / 100,
               cor.created_at ? new Date(cor.created_at).toLocaleDateString() : ''
             ]),
