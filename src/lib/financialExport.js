@@ -74,8 +74,12 @@ export function exportProjectFinancials(project, financialData) {
 
   const rows = []
 
-  // Contract value
-  rows.push({ category: 'Revenue', description: 'Original Contract Value', amount: project.contract_value || 0, date: project.start_date || '', type: 'Contract' })
+  // Contract value. Tagged 'Contract' (not 'Revenue') so the Summary's
+  // Total Revenue reduce below doesn't double-count it with Earned Revenue
+  // (which is a *subset* of contract value) and approved CORs. A $100k
+  // contract at 60% progress would otherwise print Total Revenue =
+  // $100k + $60k = $160k, grossly inflating Gross Profit and Margin %.
+  rows.push({ category: 'Contract', description: 'Original Contract Value', amount: project.contract_value || 0, date: project.start_date || '', type: 'Contract' })
 
   // Earned revenue
   if (financialData?.earnedRevenue) {
