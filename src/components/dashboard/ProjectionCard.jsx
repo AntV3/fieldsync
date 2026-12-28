@@ -1,6 +1,7 @@
 import React from 'react'
 import { TrendingUp, Calendar, DollarSign, Target } from 'lucide-react'
 import { InfoTooltip } from '../ui'
+import { parseLocalDate } from '../../lib/utils'
 
 /**
  * ProjectionCard
@@ -74,10 +75,14 @@ export function ProjectionsPanel({
     }).format(val)
   }
 
-  // Format date
+  // Format date. Date-only columns (YYYY-MM-DD, e.g. projects.end_date) and
+  // the UTC-day strings produced by the forecast/EV calculators parse as UTC
+  // midnight by default — a day earlier in every negative-UTC-offset zone.
   const formatDate = (date) => {
     if (!date) return 'N/A'
-    return new Date(date).toLocaleDateString('en-US', {
+    const d = parseLocalDate(date)
+    if (!d || Number.isNaN(d.getTime())) return 'N/A'
+    return d.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric'

@@ -4,6 +4,7 @@ import {
   CheckCircle2, AlertTriangle, XCircle, Activity, Minus
 } from 'lucide-react'
 import { InfoTooltip } from '../ui'
+import { parseLocalDate } from '../../lib/utils'
 
 /**
  * ProjectHealthOverview
@@ -364,7 +365,7 @@ function getScheduleHealth(forecast, selectedProject, progress) {
       score: Math.max(10, 50 - slippage),
       value: `${slippage}d late`,
       detail: forecast.schedule.projectedEnd
-        ? `Est. finish ${new Date(forecast.schedule.projectedEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+        ? `Est. finish ${parseLocalDate(forecast.schedule.projectedEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
         : `${slippage} days behind schedule`,
       alert: `Project is ${slippage} days behind schedule`,
     }
@@ -375,7 +376,7 @@ function getScheduleHealth(forecast, selectedProject, progress) {
       score: Math.max(40, 75 - slippage * 2),
       value: `${slippage}d late`,
       detail: forecast.schedule.projectedEnd
-        ? `Est. finish ${new Date(forecast.schedule.projectedEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+        ? `Est. finish ${parseLocalDate(forecast.schedule.projectedEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
         : `${slippage} days behind`,
       alert: `Schedule slipping by ${slippage} days`,
     }
