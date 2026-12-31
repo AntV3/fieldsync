@@ -4,6 +4,7 @@
  */
 
 import { detectConflict, stampForOffline, buildConflictSummary, RESOLUTION_STRATEGIES } from './conflictDetection'
+import { getLocalDateString } from './utils'
 
 const DB_NAME = 'fieldsync-offline'
 // v2: T&M tickets, daily reports, messages stores
@@ -428,8 +429,9 @@ export const cacheCrewCheckin = async (checkin) => {
 // Get cached crew checkin
 export const getCachedCrewCheckin = async (projectId) => {
   const checkins = await getByIndex(STORES.CREW_CHECKINS, 'project_id', projectId)
-  // Return the most recent one for today
-  const today = new Date().toISOString().split('T')[0]
+  // check_in_date is stamped with the device's local day (fieldOps.cacheCrewCheckin
+  // uses getLocalDateString), so compare against the same.
+  const today = getLocalDateString()
   return checkins.find(c => c.check_in_date === today) || null
 }
 
