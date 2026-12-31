@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import ClientAccessPanel from './ClientAccessPanel'
 import { db } from '../lib/supabase'
+import { getLocalDateString } from '../lib/utils'
 import Toast from './Toast'
 
 function ShareModal({ project, user, onClose, onShareCreated }) {
@@ -48,7 +49,10 @@ function ShareModal({ project, user, onClose, onShareCreated }) {
   // offers 30/90/custom and defaults to 90, so this always returns a date.
   const calculateExpiresAt = () => {
     if (expirationType === 'custom' && customExpiration) {
-      return new Date(customExpiration).toISOString()
+      // Parse the picker's YYYY-MM-DD as local end-of-day. `new Date("2026-12-25")`
+      // alone is UTC midnight, which expires the link ~16h early in US
+      // timezones (Dec 24 16:00 PST), a day before the date the user picked.
+      return new Date(`${customExpiration}T23:59:59`).toISOString()
     }
     const now = new Date()
     const days = expirationType === '30days' ? 30 : 90
@@ -306,7 +310,7 @@ function ShareModal({ project, user, onClose, onShareCreated }) {
                       type="date"
                       value={customExpiration}
                       onChange={(e) => setCustomExpiration(e.target.value)}
-                      min={new Date().toISOString().split('T')[0]}
+                      min={getLocalDateString()}
                       className="date-input"
                     />
                   )}
