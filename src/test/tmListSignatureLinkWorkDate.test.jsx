@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 // ---------------------------------------------------------------------------
@@ -44,7 +44,7 @@ vi.mock('../lib/pdfBranding', () => ({
   applyDocumentFooters: vi.fn()
 }))
 vi.mock('../lib/financialExport', () => ({ exportTMTicketsCSV: vi.fn() }))
-vi.mock('../lib/safeXlsx', () => ({ loadXLSXSafe: vi.fn() }))
+vi.mock('../lib/safeXlsx', () => ({ loadXLSXSafe: vi.fn(), sanitizeExcelCell: (v) => v }))
 // Expose documentTitle so the test can assert on the exact string the client
 // will see in their signature-request email.
 vi.mock('../components/SignatureLinkGenerator', () => ({
@@ -85,6 +85,16 @@ beforeAll(() => {
   // `new Date('2026-12-05').toLocaleDateString('en-US')` resolve to
   // '12/5/2026' and never catch the regression.
   expect(new Date('2026-12-05').toLocaleDateString('en-US')).toBe('12/4/2026')
+})
+
+// Pin "today" to the day after the fixture so the list's default
+// last-7-days view still shows the ticket whenever the suite runs.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true })
+  vi.setSystemTime(new Date('2026-12-06T12:00:00'))
+})
+afterAll(() => {
+  vi.useRealTimers()
 })
 
 beforeEach(() => {
