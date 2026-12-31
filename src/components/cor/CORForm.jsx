@@ -21,6 +21,7 @@ import {
   groupLaborByClassAndType
 } from '../../lib/corCalculations'
 import TicketSelector from './TicketSelector'
+import { getLocalDateString } from '../../lib/utils'
 
 export default function CORForm({ project, company, areas, existingCOR, startWithTickets = false, onClose, onSaved, onShowToast }) {
   const { canSendCORs } = usePermissions()
@@ -421,8 +422,8 @@ export default function CORForm({ project, company, areas, existingCOR, startWit
     area_id: areaId || null,
     cor_number: corNumber,
     group_name: groupName || null,
-    period_start: periodStart || new Date().toISOString().split('T')[0],
-    period_end: periodEnd || new Date().toISOString().split('T')[0],
+    period_start: periodStart || getLocalDateString(),
+    period_end: periodEnd || getLocalDateString(),
     labor_markup_percent: laborMarkupPercent,
     materials_markup_percent: materialsMarkupPercent,
     equipment_markup_percent: equipmentMarkupPercent,
