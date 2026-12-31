@@ -22,26 +22,32 @@ vi.mock('../lib/supabaseClient', () => {
       }
     }
     if (tableName === 'change_orders') {
+      const data = {
+        data: [
+          {
+            id: 'c1',
+            cor_number: 'CO-001',
+            title: 'Added scope',
+            status: 'approved',
+            cor_total: 500000, // $5000.00
+            approved_at: '2026-11-01T12:00:00Z',
+            change_order_labor: [{ total: 100000 }, { total: 50000 }],
+            change_order_materials: [{ total: 80000 }],
+            change_order_equipment: [{ total: 20000 }],
+            change_order_subcontractors: [{ total: 10000 }]
+          }
+        ],
+        error: null
+      }
+      const terminal = { order: async () => data }
       return {
         select: () => ({
           eq: () => ({
-            order: async () => ({
-              data: [
-                {
-                  id: 'c1',
-                  cor_number: 'CO-001',
-                  title: 'Added scope',
-                  status: 'approved',
-                  cor_total: 500000, // $5000.00
-                  approved_at: '2026-11-01T12:00:00Z',
-                  change_order_labor: [{ total: 100000 }, { total: 50000 }],
-                  change_order_materials: [{ total: 80000 }],
-                  change_order_equipment: [{ total: 20000 }],
-                  change_order_subcontractors: [{ total: 10000 }]
-                }
-              ],
-              error: null
-            })
+            // The exporter now filters by status before ordering.
+            in: () => terminal,
+            // Keep the plain `.order` branch for safety if the filter is ever
+            // removed and the schema-pinning tests still pass.
+            order: async () => data
           })
         })
       }
