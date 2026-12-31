@@ -16,7 +16,7 @@ import {
   sanitizeFormData,
   sanitize
 } from './client'
-import { getLocalDateString } from '../utils'
+import { getLocalDateString, parseLocalDate } from '../utils'
 
 export const fieldOps = {
   // ============================================
@@ -68,7 +68,10 @@ export const fieldOps = {
 
     const start = performance.now()
     try {
-      // Calculate date range
+      // Calculate date range. disposal_loads.work_date is the device's local
+      // calendar day (field writes use getLocalDateString), so the cutoffs
+      // must also be local YYYY-MM-DD — a UTC stamp late in the day drops
+      // today's row or includes a day too many at the far edge.
       const endDate = new Date()
       const startDate = new Date()
       startDate.setDate(startDate.getDate() - days)
@@ -77,8 +80,8 @@ export const fieldOps = {
         .from('disposal_loads')
         .select('*')
         .eq('project_id', projectId)
-        .gte('work_date', startDate.toISOString().split('T')[0])
-        .lte('work_date', endDate.toISOString().split('T')[0])
+        .gte('work_date', getLocalDateString(startDate))
+        .lte('work_date', getLocalDateString(endDate))
         .order('work_date', { ascending: false })
 
       const duration = Math.round(performance.now() - start)
@@ -248,19 +251,23 @@ export const fieldOps = {
       .from('disposal_loads')
       .select('load_type, load_count, work_date')
       .eq('project_id', projectId)
-      .gte('work_date', startDate.toISOString().split('T')[0])
-      .lte('work_date', endDate.toISOString().split('T')[0])
+      .gte('work_date', getLocalDateString(startDate))
+      .lte('work_date', getLocalDateString(endDate))
       .order('work_date', { ascending: true })
 
     if (error) throw error
 
-    // Group by week and load type
+    // Group by week and load type. work_date is a DATE column (local calendar
+    // day), so parse it as local midnight before calling getDay(); otherwise
+    // new Date('YYYY-MM-DD') is UTC midnight and getDay() reads the previous
+    // local day in US timezones, bucketing a Sunday into the prior week.
     const weeklyData = {}
     data?.forEach(row => {
-      const date = new Date(row.work_date)
+      const date = parseLocalDate(row.work_date)
+      if (!date) return
       const weekStart = new Date(date)
       weekStart.setDate(date.getDate() - date.getDay())
-      const weekKey = weekStart.toISOString().split('T')[0]
+      const weekKey = getLocalDateString(weekStart)
 
       if (!weeklyData[weekKey]) {
         weeklyData[weekKey] = { week: weekKey, concrete: 0, trash: 0, metals: 0, hazardous_waste: 0 }
@@ -340,8 +347,8 @@ export const fieldOps = {
       .from('disposal_truck_counts')
       .select('*')
       .eq('project_id', projectId)
-      .gte('work_date', startDate.toISOString().split('T')[0])
-      .lte('work_date', endDate.toISOString().split('T')[0])
+      .gte('work_date', getLocalDateString(startDate))
+      .lte('work_date', getLocalDateString(endDate))
       .order('work_date', { ascending: false })
 
     if (error) {
