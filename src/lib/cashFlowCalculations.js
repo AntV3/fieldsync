@@ -8,6 +8,8 @@
  * - Progress-based revenue recognition
  */
 
+import { parseLocalDate } from './utils'
+
 // ---- Configuration ----
 
 export const CASH_FLOW_CONFIG = {
@@ -72,21 +74,33 @@ export function projectReceivables(projects, invoices, config) {
   const now = new Date()
   const entries = []
 
-  // Outstanding invoices (already billed, awaiting payment)
+  // Outstanding invoices (already billed, awaiting payment).
+  // invoices.status CHECK constraint allows draft|sent|partial|paid|void
+  // (see supabase/migrations/20241201000050_billing.sql); "pending" and
+  // "overdue" never match. "partial" is outstanding for its unpaid remainder.
   const outstanding = invoices.filter(inv =>
-    inv.status === 'sent' || inv.status === 'pending' || inv.status === 'overdue'
+    inv.status === 'sent' || inv.status === 'partial'
   )
 
   for (const inv of outstanding) {
-    const invoiceDate = new Date(inv.date || inv.created_at)
-    const dueDate = new Date(invoiceDate.getTime() + config.receivableDays * 24 * 60 * 60 * 1000)
+    const invoiceDate = parseLocalDate(inv.invoice_date || inv.date || inv.created_at) || now
+    const explicitDue = parseLocalDate(inv.due_date)
+    const dueDate = explicitDue
+      || new Date(invoiceDate.getTime() + config.receivableDays * 24 * 60 * 60 * 1000)
     const isOverdue = dueDate < now
+
+    // invoices.total and amount_paid are INTEGER cents; receivables are
+    // reported in dollars to match contract_value and other entry.amount
+    // values in this module.
+    const outstandingCents = (Number(inv.total) || 0) - (Number(inv.amount_paid) || 0)
+    const amount = Math.max(0, outstandingCents / 100)
+    if (amount === 0) continue
 
     entries.push({
       type: 'outstanding',
       projectId: inv.project_id,
       projectName: inv.project_name || 'Unknown',
-      amount: inv.amount || 0,
+      amount,
       date: invoiceDate.toISOString().split('T')[0],
       expectedDate: dueDate.toISOString().split('T')[0],
       status: isOverdue ? 'overdue' : 'pending',
