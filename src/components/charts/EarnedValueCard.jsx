@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { TrendingUp, TrendingDown, DollarSign, Clock, Target, AlertTriangle } from 'lucide-react'
 import { InfoTooltip } from '../ui'
-import { formatCurrency } from '../../lib/utils'
+import { formatCurrency, parseLocalDate } from '../../lib/utils'
 import { calculateEarnedValue, generateSCurveData } from '../../lib/earnedValueCalculations'
 import { chartColors, tooltipStyle, formatChartCurrency } from './chartConfig'
 
@@ -204,12 +204,12 @@ export default function EarnedValueCard({
         <div className="ev-projection-row">
           <div className="ev-projection-item">
             <span className="ev-projection-label">Planned End</span>
-            <span className="ev-projection-value">{new Date(endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+            <span className="ev-projection-value">{parseLocalDate(endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
           </div>
           <div className="ev-projection-item">
             <span className="ev-projection-label">Projected End</span>
             <span className="ev-projection-value" style={{ color: ev.spi >= 0.95 ? '#10b981' : '#f59e0b' }}>
-              {new Date(ev.projectedEndDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+              {parseLocalDate(ev.projectedEndDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
             </span>
           </div>
           {ev.tcpi > 1.1 && (

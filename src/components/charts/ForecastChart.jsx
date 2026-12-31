@@ -5,6 +5,7 @@ import {
 } from 'recharts'
 import { TrendingUp, TrendingDown, Target, AlertTriangle, Clock, Zap } from 'lucide-react'
 import { chartColors, formatChartCurrency, tooltipStyle, animationConfig } from './chartConfig'
+import { parseLocalDate } from '../../lib/utils'
 
 /**
  * ForecastChart
@@ -175,8 +176,8 @@ function ScheduleForecastView({ schedule }) {
       <div className="forecast-chart__metrics">
         <ForecastMetric
           label="Projected End"
-          value={schedule.projectedEnd ? new Date(schedule.projectedEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A'}
-          comparison={schedule.plannedEnd ? new Date(schedule.plannedEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : null}
+          value={schedule.projectedEnd ? parseLocalDate(schedule.projectedEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A'}
+          comparison={schedule.plannedEnd ? parseLocalDate(schedule.plannedEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : null}
           comparisonLabel="planned"
           status={slippageStatus}
           icon={Clock}
