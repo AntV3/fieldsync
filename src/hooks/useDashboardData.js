@@ -390,8 +390,12 @@ export default function useDashboardData({ company, onShowToast, navigateToProje
 
       // Total costs
       const laborCost = laborCosts?.totalCost || 0
-      // Project equipment rental costs (daily rate * days on site, stored in cents)
-      const projectEquipmentCost = equipmentOps.calculateProjectEquipmentCost(projectEquipment || [])
+      // Project equipment rental costs. calculateProjectEquipmentCost returns
+      // daily_rate * days and daily_rate is stored in cents (see
+      // EquipmentModal "Convert to cents"), so convert to dollars here before
+      // mixing with the dollar-denominated labor / materials / custom totals.
+      const projectEquipmentCost =
+        equipmentOps.calculateProjectEquipmentCost(projectEquipment || []) / 100
       const allCostsTotal = laborCost + materialsEquipmentCost + customCostTotal + projectEquipmentCost
 
       // Total billed from invoices (for cash flow analytics)
