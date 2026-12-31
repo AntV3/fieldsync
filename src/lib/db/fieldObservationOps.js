@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured, observe, getClient } from './client'
+import { getLocalDateString } from '../utils'
 
 export const fieldObservationOps = {
   async getFieldObservations(projectId, { startDate = null, endDate = null, limit = 500 } = {}) {
@@ -54,7 +55,13 @@ export const fieldObservationOps = {
     if (!client) throw new Error('Database client not available')
 
     const now = observedAt || new Date().toISOString()
-    const observationDate = now.split('T')[0]
+    // observation_date is a DATE column used to group/filter rows by the day
+    // the foreman was on site. Splitting a TIMESTAMPTZ at 'T' returns the UTC
+    // day, which rolls forward 4-8 h before local midnight in US timezones:
+    // an observation logged at 18:00 PST (02:00 UTC next day) would be
+    // bucketed on tomorrow's date, mis-grouping it in the mobile list, the
+    // office PDF "unique days" count, and any observation_date range filter.
+    const observationDate = getLocalDateString(new Date(now))
 
     const { data, error } = await client
       .from('field_observations')
