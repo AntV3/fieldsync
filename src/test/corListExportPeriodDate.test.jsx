@@ -33,6 +33,7 @@ vi.mock('../components/SignatureLinkGenerator', () => ({
 }))
 
 vi.mock('../lib/safeXlsx', () => ({
+  sanitizeExcelCell: (v) => v,
   loadXLSXSafe: async () => ({
     utils: {
       book_new: () => ({ Sheets: {}, SheetNames: [] }),
