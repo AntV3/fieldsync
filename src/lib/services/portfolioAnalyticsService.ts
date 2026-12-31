@@ -7,6 +7,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase as maybeSupabase, isSupabaseConfigured } from '../supabaseClient'
 import { observe } from '../observability'
+import { getLocalDateString } from '../utils'
 import type { AreaRow, ChangeOrderRow, CrewCheckinRow, ProjectRow, TMTicketRow } from '../types/database'
 
 // Every exported function guards on isSupabaseConfigured before touching the
@@ -419,13 +420,15 @@ export async function getPortfolioLaborSummary(companyId: string): Promise<Portf
     .from('crew_checkins')
     .select('project_id, workers, check_in_date, created_at')
     .in('project_id', projectIds)
-    .gte('check_in_date', thirtyDaysAgo.toISOString().split('T')[0])
+    .gte('check_in_date', getLocalDateString(thirtyDaysAgo))
 
   const allCheckins = (checkins || []) as CrewCheckinRow[]
-  const today = new Date().toISOString().split('T')[0]
+  // check_in_date is stored as the device's local day, so compare against
+  // local-day strings (see fieldOps.cacheCrewCheckin).
+  const today = getLocalDateString()
   const sevenDaysAgo = new Date()
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
-  const sevenStr = sevenDaysAgo.toISOString().split('T')[0]
+  const sevenStr = getLocalDateString(sevenDaysAgo)
 
   const todayCheckins = allCheckins.filter(c => c.check_in_date === today)
   const weekCheckins = allCheckins.filter(c => c.check_in_date >= sevenStr)
@@ -470,13 +473,14 @@ export async function getCrewDistribution(companyId: string): Promise<CrewDistri
     .from('crew_checkins')
     .select('project_id, workers, check_in_date')
     .in('project_id', projectIds)
-    .gte('check_in_date', thirtyDaysAgo.toISOString().split('T')[0])
+    .gte('check_in_date', getLocalDateString(thirtyDaysAgo))
 
   const checkinsByProject = groupBy((checkins || []) as CrewCheckinRow[], 'project_id')
-  const today = new Date().toISOString().split('T')[0]
+  // check_in_date is stored as the device's local day; compare locally.
+  const today = getLocalDateString()
   const sevenDaysAgo = new Date()
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
-  const sevenStr = sevenDaysAgo.toISOString().split('T')[0]
+  const sevenStr = getLocalDateString(sevenDaysAgo)
 
   return (projects as ProjectRow[]).map(p => {
     const pc = checkinsByProject[p.id] || []

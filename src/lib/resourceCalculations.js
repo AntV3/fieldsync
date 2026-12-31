@@ -8,6 +8,8 @@
  * - Capacity forecasting
  */
 
+import { parseLocalDate } from './utils'
+
 /**
  * Analyze resource capacity across all projects
  *
@@ -65,10 +67,12 @@ export function calculateCurrentAllocation(projects, crewCheckins) {
       return progress > 0 && progress < 100
     })
     .map(project => {
-      // Get recent crew check-ins for this project
+      // Get recent crew check-ins for this project. check_in_date is a bare
+      // YYYY-MM-DD local-calendar day; parse it as local midnight so the
+      // 7-day window doesn't silently drop the earliest day west of UTC.
       const projectCheckins = crewCheckins.filter(c =>
         c.project_id === project.id &&
-        new Date(c.check_in_date || c.created_at) >= weekAgo
+        (parseLocalDate(c.check_in_date) || new Date(c.created_at)) >= weekAgo
       )
 
       // Average daily crew size
@@ -273,7 +277,7 @@ export function buildAllocationHeatmap(projects, crewCheckins) {
 
     const projectCrews = {}
     for (const checkin of crewCheckins) {
-      const checkinDate = new Date(checkin.check_in_date || checkin.created_at)
+      const checkinDate = parseLocalDate(checkin.check_in_date) || new Date(checkin.created_at)
       if (checkinDate >= weekStart && checkinDate < weekEnd) {
         if (!projectCrews[checkin.project_id]) {
           projectCrews[checkin.project_id] = { totalWorkers: 0, days: 0 }

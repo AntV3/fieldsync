@@ -260,7 +260,9 @@ export function filterByTimeRange(data, days) {
   const now = new Date()
   const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   cutoff.setDate(cutoff.getDate() - days)
-  const cutoffStr = cutoff.toISOString().split('T')[0]
+  // cutoff is a local-midnight Date; .toISOString() would re-serialize it
+  // through UTC and roll the day back east of UTC. Use the local calendar day.
+  const cutoffStr = getLocalDateString(cutoff)
 
   return data.filter(d => d.date >= cutoffStr)
 }

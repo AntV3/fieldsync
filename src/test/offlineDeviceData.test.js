@@ -73,3 +73,42 @@ describe('offline device data', () => {
     expect(localStorage.getItem('fieldsync-cookie-consent')).toBe('accepted')
   })
 })
+
+describe('getCachedCrewCheckin looks up today by local day', () => {
+  // check_in_date is stamped with the device's local calendar day on save
+  // (fieldOps.saveCrewCheckin uses getLocalDateString). The offline lookup
+  // must agree, or the foreman loses their own sign-in late evening west of UTC.
+
+  it("matches today's check-in stamped with the device's local day", async () => {
+    const { getLocalDateString } = await import('../lib/utils')
+    const localToday = getLocalDateString()
+
+    await om.cacheCrewCheckin({
+      id: 'c1',
+      project_id: 'p1',
+      check_in_date: localToday,
+      workers: [{ name: 'Sam' }],
+    })
+
+    const found = await om.getCachedCrewCheckin('p1')
+    expect(found).not.toBeNull()
+    expect(found.check_in_date).toBe(localToday)
+  })
+
+  it("does not match a check-in from yesterday's local day", async () => {
+    const { getLocalDateString } = await import('../lib/utils')
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    const yesterdayStr = getLocalDateString(yesterday)
+
+    await om.cacheCrewCheckin({
+      id: 'c1',
+      project_id: 'p1',
+      check_in_date: yesterdayStr,
+      workers: [{ name: 'Sam' }],
+    })
+
+    const found = await om.getCachedCrewCheckin('p1')
+    expect(found).toBeNull()
+  })
+})
