@@ -6,20 +6,7 @@
 // ============================================
 
 import { chartColors, costCategories } from '../components/charts/chartConfig'
-import { getLocalDateString } from './utils'
-
-// TIMESTAMPTZ values ('YYYY-MM-DDTHH:MM:SS+00:00') split at 'T' return the UTC
-// calendar day — in US timezones that rolls over 4–8 h before local midnight,
-// so evening-local timestamps land on tomorrow's chart bucket. Convert through
-// a real Date to recover the user's local day; date-only strings pass through.
-function tzTimestampToLocalYmd(ts) {
-  if (!ts) return null
-  const s = String(ts)
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s
-  const d = new Date(s)
-  if (isNaN(d.getTime())) return null
-  return getLocalDateString(d)
-}
+import { tzTimestampToLocalYmd } from './utils'
 
 /**
  * Build cumulative time-series for the Financial Trend Chart
