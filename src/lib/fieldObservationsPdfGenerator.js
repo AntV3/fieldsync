@@ -15,6 +15,7 @@ import {
   drawContinuationAccent,
   applyDocumentFooters,
 } from './pdfBranding'
+import { getLocalDateString } from './utils'
 
 const formatDate = (iso) => {
   if (!iso) return '—'
@@ -360,7 +361,8 @@ export async function generateFieldObservationsPDF(observations, context = {}) {
   // ============================================
 
   const safeName = (project?.name || 'project').replace(/[^\w-]+/g, '_').slice(0, 40)
-  const fileName = `Field_Observations_${safeName}_${new Date().toISOString().split('T')[0]}.pdf`
+  // Local day: an evening export west of UTC otherwise stamps tomorrow.
+  const fileName = `Field_Observations_${safeName}_${getLocalDateString()}.pdf`
   doc.save(fileName)
 
   return {

@@ -16,6 +16,7 @@ import {
   drawContinuationAccent,
   applyDocumentFooters,
 } from './pdfBranding'
+import { getLocalDateString } from './utils'
 
 const loadJsPDF = () => import('jspdf')
 
@@ -410,6 +411,8 @@ export async function exportProgressPhotosPDF({
 
   // ── Save
   const safeName = projectName.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 40)
-  const today = new Date().toISOString().slice(0, 10)
+  // Local day: a PDF saved in the evening west of UTC otherwise gets
+  // tomorrow's date in the filename.
+  const today = getLocalDateString()
   doc.save(`${safeName}_Progress_Photos_${today}.pdf`)
 }
